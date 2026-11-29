@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f7f1"><meta name="description" content="A private space to express, organise and understand your thoughts.">
+<title>Hear me Out — Your thoughts deserve a space</title><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">h.</span><span>hear me out<small>powered by nobias.ai</small></span></a><span class="privacy-pill"><i></i> Private session</span></header>
+<main>
+<section class="hero">
+  <div class="eyebrow">A SPACE FOR EVERY THOUGHT</div>
+  <h1>Your thoughts<br><em>deserve a space.</em></h1>
+  <p class="intro">You don't need to have the right words. Just start speaking. We'll help you untangle your thoughts, at your pace.</p>
+</section>
+<section class="workspace">
+  <div class="section-head"><div><span class="step">01 / EXPRESS</span><h2>What's on your mind?</h2></div><span class="optional">Voice or text</span></div>
+  <div class="recorder">
+    <div class="record-orb" id="recordOrb"><span class="mic">🎙</span></div>
+    <div class="record-copy"><strong id="recordTitle">Start wherever you are.</strong><span id="recordHint">Tap the microphone and speak naturally.</span></div>
+    <button class="record-btn" id="recordBtn" type="button">Start speaking</button>
+    <div class="timer" id="timer" aria-live="polite">00:00</div>
+  </div>
+  <div class="notice">Your browser may use its speech-recognition service to transcribe audio. This prototype does not upload or save the audio recording itself. Review the transcript before requesting a reflection.</div>
+  <div class="or"><span>OR TYPE YOUR THOUGHT</span></div>
+  <label class="sr-only" for="thought">Your thought</label>
+  <textarea id="thought" rows="5" placeholder="Write it just as it comes to you…"></textarea>
+  <div class="input-foot"><span id="charCount">0 characters</span><button class="text-btn" id="clearBtn" type="button">Clear</button></div>
+  <div class="choice-row"><div><span class="step">02 / CHOOSE YOUR EXPERIENCE</span><strong>What would feel helpful right now?</strong></div></div>
+  <div class="choices">
+    <button class="choice active" data-mode="reflect" type="button"><span>✦</span><b>Help me reflect</b><small>Organise my thoughts and explore connections.</small></button>
+    <button class="choice" data-mode="express" type="button"><span>○</span><b>Just let me express</b><small>No advice or interpretation. Just my space.</small></button>
+  </div>
+  <button class="primary" id="submitBtn" type="button">Help me make sense of this <span>→</span></button>
+  <p class="microcopy">Nothing is saved in an application database. Closing or refreshing this page clears the session.</p>
+</section>
+<section class="results hidden" id="results" aria-live="polite">
+  <div class="section-head"><div><span class="step">03 / YOUR REFLECTION</span><h2 id="resultHeadline">A moment to untangle.</h2></div><span class="mode-label" id="modeLabel">DEMO REFLECTION</span></div>
+  <div id="reflectionContent"></div>
+  <div class="result-actions"><button class="secondary" id="speakBtn" type="button">▶ Listen to reflection</button><button class="text-btn" id="againBtn" type="button">New thought ↗</button></div>
+  <p class="microcopy" id="resultDisclaimer"></p>
+</section>
+<section class="safety"><strong>A gentle note</strong><p>Hear me Out is a reflection tool, not a therapist, diagnostic service or emergency service. If you may be in immediate danger, contact local emergency services or someone you trust now.</p></section>
+</main>
+<footer><span>hear me out · nobias.ai</span><span>Express without judgement. Reflect at your pace.</span></footer>
+<script src="/app.js"></script>
+</body></html>
