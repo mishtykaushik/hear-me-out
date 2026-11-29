@@ -1,0 +1,89 @@
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = __dirname;
+const PUBLIC = path.join(ROOT, "public");
+const PORT = Number(process.env.PORT || 3000);
+const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".ico":"image/x-icon" };
+
+function send(res, status, body, type="application/json; charset=utf-8") {
+  res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", "X-Content-Type-Options":"nosniff" });
+  res.end(typeof body === "string" ? body : JSON.stringify(body));
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", chunk => { data += chunk; if (data.length > 30000) reject(new Error("Request too large")); });
+    req.on("end", () => { try { resolve(JSON.parse(data || "{}")); } catch { reject(new Error("Invalid JSON")); } });
+    req.on("error", reject);
+  });
+}
+function demoReflection(text) {
+  const clean = text.trim();
+  const sentences = clean.split(/[.!?।]+/).map(s => s.trim()).filter(Boolean);
+  const lower = clean.toLowerCase();
+  const themes = [];
+  if (/work|job|office|career|internship|deadline|assignment|exam|study|college|school/.test(lower)) themes.push("Responsibilities and expectations");
+  if (/family|friend|relationship|partner|argument|fight/.test(lower)) themes.push("Relationships and communication");
+  if (/money|finance|salary|cost|debt/.test(lower)) themes.push("Financial concerns");
+  if (/tired|stress|overwhelm|anxious|pressure|confus|stuck|worry|can't|cannot/.test(lower)) themes.push("Feeling overwhelmed or uncertain");
+  if (!themes.length) themes.push("Personal reflection and self-expression");
+  return {
+    mode: "demo",
+    headline: "A moment to untangle what is on your mind",
+    summary: sentences.slice(0, 2).join(". ") + (sentences.length > 2 ? "." : ""),
+    themes,
+    whatYouSaid: "This reflection is based on the words you shared. It is not a diagnosis.",
+    possibleConnection: "A few concerns may be competing for your attention at the same time. You may find it useful to separate what happened, what you are feeling, and what needs attention first.",
+    questions: ["Which part feels most urgent right now?", "What is one small thing you can influence today?"],
+    nextStep: "If it feels useful, choose one concern and write down the smallest next action. You do not need to solve everything at once.",
+    disclaimer: "Demo reflection: illustrative, not clinical advice. No AI API key was configured."
+  };
+}
+async function liveReflection(text) {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type":"application/json" },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+      temperature: 0.4,
+      messages: [
+        { role:"system", content:"You are nobias.ai, a careful reflection assistant inside Hear me Out. Help users organise thoughts without diagnosing, pretending certainty, automatically agreeing, or replacing professional care. Distinguish what the user explicitly said from possible interpretations. Be warm, concise, non-judgmental, culturally sensitive, and reply in the language used by the user where possible. If imminent self-harm or danger is clearly expressed, encourage immediate contact with local emergency services and a trusted person. Return valid JSON only with keys: headline, summary, themes (array), whatYouSaid, possibleConnection, questions (array of two), nextStep, disclaimer." },
+        { role:"user", content:`Reflect on these thoughts. Do not assume facts not stated:\n\n${text}` }
+      ],
+      response_format: { type:"json_object" }
+    })
+  });
+  if (!response.ok) throw new Error("AI provider request failed");
+  const data = await response.json();
+  return { mode:"ai", ...JSON.parse(data.choices?.[0]?.message?.content || "{}") };
+}
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    return send(res, 200, { status:"ok", mode: process.env.OPENAI_API_KEY ? "api-configured" : "demo" });
+  }
+  if (req.method === "POST" && url.pathname === "/api/reflect") {
+    try {
+      const body = await readBody(req);
+      const text = String(body.text || "").trim();
+      if (!text) return send(res, 400, { error:"Add or transcribe a thought first." });
+      if (text.length > 12000) return send(res, 413, { error:"Please keep each reflection under 12,000 characters." });
+      const result = process.env.OPENAI_API_KEY ? await liveReflection(text) : demoReflection(text);
+      return send(res, 200, result);
+    } catch (err) {
+      return send(res, 500, { error:"Reflection could not be generated. Your text was not saved by this app. Please try again or use demo mode.", detail: process.env.NODE_ENV === "development" ? err.message : undefined });
+    }
+  }
+  if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error:"Method not allowed" });
+  const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const target = path.resolve(PUBLIC, requested);
+  if (!target.startsWith(PUBLIC + path.sep) && target !== path.join(PUBLIC, "index.html")) return send(res, 403, "Forbidden", "text/plain");
+  fs.readFile(target, (err, data) => {
+    if (err) return send(res, 404, "Not found", "text/plain; charset=utf-8");
+    res.writeHead(200, { "Content-Type": MIME[path.extname(target)] || "application/octet-stream", "X-Content-Type-Options":"nosniff" });
+    res.end(data);
+  });
+});
+server.listen(PORT, () => console.log(`Hear me Out running at http://localhost:${PORT}`));
