@@ -1,0 +1,8 @@
+{
+  "name": "hear-me-out",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voice-first thought expression and reflection MVP powered by nobias.ai",
+  "scripts": { "start": "node server.js", "dev": "node server.js" },
+  "engines": { "node": ">=18" }
+}
